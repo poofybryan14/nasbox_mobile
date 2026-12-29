@@ -31,8 +31,6 @@ pas configuré la tienne.
 - Partages publics, administration (session cookie isolée)
 
 ## Limites connues
-- Une note mise en forme est en lecture seule, sauf conversion en texte simple
-  (confirmée). Titre, étiquettes et épinglage se modifient sans toucher au corps.
 - Pas de balayage d'une photo à l'autre dans la visionneuse.
 - La couleur d'une note est affichée et conservée, mais pas modifiable.
 - La reprise d'un envoi ne survit pas à la fermeture de l'application.

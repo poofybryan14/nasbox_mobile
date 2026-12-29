@@ -22,6 +22,9 @@ class BrowserScreen extends StatefulWidget {
   final Services services;
   final String start;
 
+  /// Demande à l'écran racine de revenir à la liste des disques.
+  static final home = ValueNotifier(0);
+
   @override
   State<BrowserScreen> createState() => _BrowserScreenState();
 }
@@ -44,6 +47,7 @@ class _BrowserScreenState extends State<BrowserScreen> {
     super.initState();
     s.router.addListener(_onRoute);
     if (widget.start.isEmpty) {
+      BrowserScreen.home.addListener(_goHome);
       native.Platform.onShared(_handleShared);
       WidgetsBinding.instance.addPostFrameCallback((_) => _handleShared());
     }
@@ -53,6 +57,7 @@ class _BrowserScreenState extends State<BrowserScreen> {
   @override
   void dispose() {
     s.router.removeListener(_onRoute);
+    BrowserScreen.home.removeListener(_goHome);
     super.dispose();
   }
 
@@ -65,6 +70,10 @@ class _BrowserScreenState extends State<BrowserScreen> {
       _routeKey = key;
       load();
     }
+  }
+
+  void _goHome() {
+    if (path.isNotEmpty) go('');
   }
 
   Future<void> load() async {
@@ -305,6 +314,17 @@ class _BrowserScreenState extends State<BrowserScreen> {
                 ],
               )
             : AppBar(
+                // À la racine, null laisse apparaître le menu latéral.
+                leading: path.isEmpty && widget.start.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'Accueil',
+                        icon: const Icon(Icons.home),
+                        onPressed: () {
+                          Navigator.of(context).popUntil((r) => r.isFirst);
+                          BrowserScreen.home.value++;
+                        },
+                      ),
                 title: Text(path.isEmpty ? 'Nasbox' : baseName(path)),
                 actions: [
                   RouteChip(s.router),

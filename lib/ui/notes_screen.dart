@@ -8,6 +8,7 @@ import '../main.dart';
 import 'dialogs.dart';
 import 'download.dart';
 import 'notes_folder_screen.dart';
+import 'rich_editor.dart';
 import 'route_chip.dart';
 import 'shares_screen.dart';
 import 'theme.dart';
@@ -228,29 +229,26 @@ class NoteEditor extends StatefulWidget {
 }
 
 class _NoteEditorState extends State<NoteEditor> {
-  late Note base = widget.note;
+  late final Note base = widget.note;
   late final initialTitle = '${base['title'] ?? ''}';
-  late final initialText = htmlToText('${base['body'] ?? ''}');
   late final initialTags = '${base['tags'] ?? ''}';
   late final title = TextEditingController(text: initialTitle);
-  late final text = TextEditingController(text: initialText);
   late final tags = TextEditingController(text: initialTags);
   late bool pinned = _pinned(base);
 
-  /// Une note mise en forme reste en lecture seule tant qu'on ne l'accepte pas.
-  late bool locked = !isPlain('${base['body'] ?? ''}');
+  /// Null tant que le corps n'a pas été touché : il repart alors à l'identique.
+  String? edited;
   bool busy = false;
 
   bool get dirty =>
       title.text != initialTitle ||
-      text.text != initialText ||
       tags.text != initialTags ||
-      pinned != _pinned(base);
+      pinned != _pinned(base) ||
+      edited != null;
 
   @override
   void dispose() {
     title.dispose();
-    text.dispose();
     tags.dispose();
     super.dispose();
   }
@@ -261,8 +259,7 @@ class _NoteEditorState extends State<NoteEditor> {
     final next = <String, Object?>{
       ..._payload(base),
       'title': title.text,
-      // Corps inchangé : renvoyé tel quel, mise en forme comprise.
-      if (text.text != initialText) 'body': textToHtml(text.text),
+      if (edited != null) 'body': edited,
       'tags': tags.text,
       'pinned': pinned,
     };
@@ -277,7 +274,7 @@ class _NoteEditorState extends State<NoteEditor> {
         } else if (fresh['body'] != base['body'] || fresh['title'] != base['title']) {
           if (!await confirm(context, 'Note modifiée ailleurs',
               'Elle a changé depuis son ouverture. Écraser cette version ?', 'Écraser')) {
-            setState(() => busy = false);
+            if (mounted) setState(() => busy = false);
             return;
           }
         }
@@ -314,41 +311,20 @@ class _NoteEditorState extends State<NoteEditor> {
           ),
           IconButton(icon: const Icon(Icons.check), onPressed: busy ? null : _save),
         ]),
-        body: ListView(padding: const EdgeInsets.all(16), children: [
-          TextField(controller: title, decoration: const InputDecoration(labelText: 'Titre')),
-          TextField(controller: tags, decoration: const InputDecoration(labelText: 'Étiquettes')),
-          const SizedBox(height: 12),
-          if (locked) ...[
-            OutlinedButton(
-              onPressed: () async {
-                if (await confirm(context, 'Modifier en texte simple ?',
-                    'Gras, soulignement, listes et tailles seront perdus à l\'enregistrement.', 'Continuer')) {
-                  setState(() => locked = false);
-                }
-              },
-              child: const Text('Note mise en forme : modifier le texte'),
+        body: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(children: [
+            TextField(controller: title, decoration: const InputDecoration(labelText: 'Titre')),
+            const SizedBox(height: 8),
+            TextField(controller: tags, decoration: const InputDecoration(labelText: 'Étiquettes')),
+            Expanded(
+              child: RichEditor(
+                body: '${base['body'] ?? ''}',
+                onChanged: (v) => edited = v,
+              ),
             ),
-            const SizedBox(height: 12),
-            SelectableText.rich(TextSpan(children: [
-              for (final r in parseRuns('${base['body']}'))
-                TextSpan(
-                  text: r.text,
-                  style: TextStyle(
-                    fontWeight: r.bold || r.size == 't' ? FontWeight.bold : null,
-                    decoration: r.underline ? TextDecoration.underline : null,
-                    fontSize: switch (r.size) { 's' => 12, 'l' => 18, 't' => 24, _ => 14 },
-                  ),
-                ),
-            ])),
-          ] else
-            TextField(
-              controller: text,
-              maxLines: null,
-              minLines: 12,
-              keyboardType: TextInputType.multiline,
-              decoration: const InputDecoration(border: OutlineInputBorder()),
-            ),
-        ]),
+          ]),
+        ),
       ),
     );
   }

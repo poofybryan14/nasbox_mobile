@@ -3,29 +3,12 @@ import 'package:nasbox_mobile/core/identity.dart';
 import 'package:nasbox_mobile/core/note_format.dart';
 
 void main() {
-  test('texte simple : aller-retour', () {
-    const text = 'a < b & c\n\n<b>pas du gras</b>';
-    expect(isPlain(textToHtml(text)), isTrue);
-    expect(htmlToText(textToHtml(text)), text);
-  });
-
-  test('détection de la mise en forme', () {
-    expect(isPlain('ancienne note\nen texte'), isTrue);
-    expect(isPlain('<p>a<br></p>'), isTrue);
-    expect(isPlain('<p><b>a</b></p>'), isFalse);
-    expect(isPlain('<p class="t">a</p>'), isFalse);
-    expect(isPlain('<ol><li>a</li></ol>'), isFalse);
+  test('aperçu d\'une note mise en forme', () {
+    expect(htmlToText('<p>a &lt; b &amp; c</p><p><br></p><p><b>d</b></p>'), 'a < b & c\n\nd');
   });
 
   test('ancienne note : texte conservé tel quel', () {
-    const legacy = 'A &amp; <b>';
-    expect(htmlToText(legacy), legacy);
-    expect(isPlain(legacy), isTrue);
-  });
-
-  test('rendu des listes numérotées', () {
-    final text = parseRuns('<ol><li>a</li><li><b>b</b></li></ol>').map((r) => r.text).join();
-    expect(text, '1. a\n2. b\n');
+    expect(htmlToText('A &amp; <b>'), 'A &amp; <b>');
   });
 
   // Vecteur produit par backend/ping_signed_test.go (TestVector).

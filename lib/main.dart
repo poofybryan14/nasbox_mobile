@@ -41,6 +41,11 @@ class NasboxApp extends StatelessWidget {
       title: 'Nasbox',
       debugShowCheckedModeBanner: false,
       theme: nasTheme(),
+      // Android dessine derrière la barre de navigation : on la réserve partout.
+      builder: (context, child) => ColoredBox(
+        color: NasColors.background,
+        child: SafeArea(top: false, child: child!),
+      ),
       home: services.router.settings.isConfigured
           ? BrowserScreen(services)
           : SettingsScreen(services, first: true),
