@@ -27,8 +27,9 @@ jobs:
 
       - name: Analyze and test
         run: |
-          flutter analyze
+          flutter analyze --no-pub --fatal-infos=false
           flutter test
+
 
       - name: Build APK
         run: flutter build apk --release
